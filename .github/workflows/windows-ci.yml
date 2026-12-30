@@ -42,7 +42,7 @@ jobs:
       - name: Build installer
         shell: pwsh
         run: |
-          $iscc = "$env:ProgramFiles(x86)\Inno Setup 6\ISCC.exe"
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
           if (!(Test-Path $iscc)) { throw "Inno Setup compiler not found" }
           & $iscc /DAppVersion=0.1.0 installer/DIVINA.iss
           if (!(Test-Path artifacts/DIVINA-Setup.exe)) { throw "Installer output missing" }
