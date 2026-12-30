@@ -1,21 +1,29 @@
 # DIVINA
 
-A native Windows desktop companion inspired by Dynamic Island: a compact floating island, expandable controls, and a separate launcher.
+DIVINA is a native Windows desktop companion inspired by Dynamic Island, built as two separate WPF applications.
 
 ## Projects
-- `src/DIVINA.Island`: native WPF island for Windows 10/11.
-- `src/DIVINA.Launcher`: native WPF launcher for install/launch/diagnostics.
-- `.github/workflows/windows-ci.yml`: Windows build and publish pipeline.
+
+- `src/DIVINA.Island`: compact floating island with an expandable control surface and a 25-minute focus session.
+- `src/DIVINA.Launcher`: launcher with launch, SHA-256 verification, repair, and installed-copy synchronization.
+- `installer/DIVINA.iss`: per-user Windows installer definition.
+- `.github/workflows/windows-ci.yml`: Windows build, publish, packaging, and installer pipeline.
 
 ## Build locally
-Requires .NET 8 SDK on Windows:
+
+Requires the .NET 8 SDK on Windows:
+
 ```powershell
-dotnet build DIVINA.sln -c Release
-dotnet publish src/DIVINA.Island/DIVINA.Island.csproj -c Release -r win-x64 --self-contained true
-dotnet publish src/DIVINA.Launcher/DIVINA.Launcher.csproj -c Release -r win-x64 --self-contained true
+dotnet restore DIVINA.sln
+dotnet build DIVINA.sln -c Release --no-restore
+dotnet publish src/DIVINA.Island/DIVINA.Island.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true
+dotnet publish src/DIVINA.Launcher/DIVINA.Launcher.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true
 ```
 
-The first CI run is the authoritative compile check. Download its artifacts from GitHub Actions. This repository does not claim a tested binary until the workflow succeeds.
+The Windows CI workflow is the authoritative compile check. A release binary is considered verified only after the workflow succeeds and its artifacts are available.
 
-## Safety and scope
-DIVINA uses documented Windows APIs and does not patch Explorer or system DLLs. Some integrations (notification access, startup, media metadata) require explicit user configuration and are staged for later releases.
+## Current scope
+
+The current repository is an early foundation, not a finished commercial release. Media-session integration, real Windows notification integration, system metrics, weather, calendar, plugin APIs, and voice control are not implemented yet.
+
+DIVINA is intended to use documented Windows APIs. It does not patch Explorer or system DLLs.
