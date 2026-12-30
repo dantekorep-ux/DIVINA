@@ -7,6 +7,7 @@ namespace Divina.Launcher;
 
 public partial class MainWindow : Window
 {
+    private const string AppVersion = "0.1.0";
     private string InstallDirectory => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "DIVINA");
     private string IslandExe => Path.Combine(InstallDirectory, "DIVINA.exe");
@@ -15,6 +16,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        VersionText.Text = $"VERSION  {AppVersion}";
         RefreshStatus();
     }
 
@@ -23,7 +25,7 @@ public partial class MainWindow : Window
         StatusText.Text = File.Exists(IslandExe)
             ? "DIVINA установлена и готова к запуску"
             : File.Exists(BundledIslandExe)
-                ? "DIVINA готова к первому запуску"
+                ? "Пакет готов. DIVINA установится при первом запуске."
                 : "Файлы программы не найдены. Переустановите пакет DIVINA.";
     }
 
@@ -53,11 +55,11 @@ public partial class MainWindow : Window
         {
             SyncInstalledCopy();
             Process.Start(new ProcessStartInfo(IslandExe) { UseShellExecute = true });
-            StatusText.Text = "DIVINA синхронизирована и запущена";
+            StatusText.Text = "DIVINA синхронизирована. Остров запускается.";
         }
         catch (Exception ex)
         {
-            StatusText.Text = "Ошибка запуска: " + ex.Message;
+            StatusText.Text = "Не удалось запустить DIVINA: " + ex.Message;
         }
     }
 
@@ -66,7 +68,7 @@ public partial class MainWindow : Window
         try
         {
             SyncInstalledCopy();
-            StatusText.Text = "Установленная копия обновлена и проверена по SHA-256";
+            StatusText.Text = "Восстановление завершено. Контрольная сумма SHA-256 совпадает.";
         }
         catch (Exception ex)
         {
@@ -78,21 +80,22 @@ public partial class MainWindow : Window
     {
         try
         {
-            var sourceExists = File.Exists(BundledIslandExe);
-            var installedExists = File.Exists(IslandExe);
-            if (!sourceExists)
+            if (!File.Exists(BundledIslandExe))
             {
-                StatusText.Text = "Проверка невозможна: DIVINA.exe отсутствует в пакете лаунчера";
+                StatusText.Text = "Проверка невозможна: DIVINA.exe отсутствует в пакете.";
                 return;
             }
 
-            var sourceHash = Hash(BundledIslandExe);
-            var installedHash = installedExists ? Hash(IslandExe) : null;
-            StatusText.Text = !installedExists
-                ? "Пакет найден. Установленная копия отсутствует, нажмите «Запустить»."
-                : sourceHash == installedHash
-                    ? "Проверка SHA-256 пройдена: установленная копия совпадает с пакетом."
-                    : "Обнаружена старая или повреждённая копия. Нажмите «Обновить / восстановить».";
+            var installedExists = File.Exists(IslandExe);
+            if (!installedExists)
+            {
+                StatusText.Text = "Пакет найден. Установленная копия появится при первом запуске.";
+                return;
+            }
+
+            StatusText.Text = Hash(BundledIslandExe) == Hash(IslandExe)
+                ? "Проверка SHA-256 пройдена. Файлы совпадают."
+                : "Найдена устаревшая копия. Нажмите «Обновить / восстановить».";
         }
         catch (Exception ex)
         {
