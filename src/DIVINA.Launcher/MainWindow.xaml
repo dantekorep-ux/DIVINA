@@ -3,7 +3,7 @@
     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
     <DockPanel>
       <Border Width="48" Height="48" CornerRadius="24" Background="#8F1D3A" DockPanel.Dock="Left"><TextBlock Text="D" FontFamily="Georgia" FontSize="31" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
-      <StackPanel Margin="14,0" VerticalAlignment="Center"><TextBlock Text="DIVINA" FontSize="22" FontWeight="SemiBold"/><TextBlock Text="THE QUIET ISLAND · WINDOWS" Foreground="#A8A3A0" FontSize="10" CharacterSpacing="180"/></StackPanel>
+      <StackPanel Margin="14,0" VerticalAlignment="Center"><TextBlock Text="DIVINA" FontSize="22" FontWeight="SemiBold"/><TextBlock Text="THE QUIET ISLAND · WINDOWS" Foreground="#A8A3A0" FontSize="10"/></StackPanel>
     </DockPanel>
     <Border Grid.Row="1" Margin="0,28,0,18" CornerRadius="24" Background="#1B191F" BorderBrush="#3B353D" BorderThickness="1" Padding="26">
       <StackPanel VerticalAlignment="Center">
