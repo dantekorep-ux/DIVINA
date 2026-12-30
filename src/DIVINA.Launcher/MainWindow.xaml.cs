@@ -1,23 +1,63 @@
 using System.Diagnostics;
 using System.IO;
 using System.Windows;
+
 namespace Divina.Launcher;
+
 public partial class MainWindow : Window
 {
-    private string InstallDirectory => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "DIVINA");
+    private string InstallDirectory => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "DIVINA");
     private string IslandExe => Path.Combine(InstallDirectory, "DIVINA.exe");
-    public MainWindow() { InitializeComponent(); RefreshStatus(); }
-    private void RefreshStatus() => StatusText.Text = File.Exists(IslandExe) ? "DIVINA установлена и готова к запуску" : "DIVINA пока не установлена. Выберите папку с опубликованной версией.";
+    private string BundledIslandExe => Path.Combine(AppContext.BaseDirectory, "DIVINA.exe");
+
+    public MainWindow()
+    {
+        InitializeComponent();
+        RefreshStatus();
+    }
+
+    private void RefreshStatus()
+    {
+        StatusText.Text = File.Exists(IslandExe)
+            ? "DIVINA установлена и готова к запуску"
+            : File.Exists(BundledIslandExe)
+                ? "DIVINA готова к установке"
+                : "Файлы программы не найдены рядом с лаунчером";
+    }
+
     private void Launch_Click(object sender, RoutedEventArgs e)
     {
-        if (!File.Exists(IslandExe)) { StatusText.Text = "Файл DIVINA.exe не найден. Установите приложение из официального релиза."; return; }
-        try { Process.Start(new ProcessStartInfo(IslandExe) { UseShellExecute = true }); StatusText.Text = "DIVINA запущена"; }
-        catch (Exception ex) { StatusText.Text = "Ошибка запуска: " + ex.Message; }
+        try
+        {
+            if (!File.Exists(IslandExe))
+            {
+                if (!File.Exists(BundledIslandExe))
+                {
+                    StatusText.Text = "DIVINA.exe не найден рядом с лаунчером. Скачайте полный пакет из GitHub Actions.";
+                    return;
+                }
+
+                Directory.CreateDirectory(InstallDirectory);
+                File.Copy(BundledIslandExe, IslandExe, overwrite: true);
+            }
+
+            Process.Start(new ProcessStartInfo(IslandExe) { UseShellExecute = true });
+            StatusText.Text = "DIVINA установлена и запущена";
+        }
+        catch (Exception ex)
+        {
+            StatusText.Text = "Не удалось установить или запустить DIVINA: " + ex.Message;
+        }
     }
+
     private void Verify_Click(object sender, RoutedEventArgs e)
     {
-        StatusText.Text = File.Exists(IslandExe) ? "Основной файл найден. Полная проверка хэшей появится в следующем обновлении." : "Основной файл отсутствует.";
+        var sourceExists = File.Exists(BundledIslandExe);
+        var installedExists = File.Exists(IslandExe);
+        StatusText.Text = $"Проверка файлов: пакет рядом — {(sourceExists ? "найден" : "нет")}; установленная копия — {(installedExists ? "найдена" : "нет")}. Проверка SHA-256 будет добавлена в следующем этапе.";
     }
+
     private void Folder_Click(object sender, RoutedEventArgs e)
     {
         Directory.CreateDirectory(InstallDirectory);
