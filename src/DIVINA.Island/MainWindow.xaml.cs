@@ -10,10 +10,12 @@ public partial class MainWindow : Window
 {
     private const int DwmwaSystemBackdropType = 38;
     private const int DwmSystemBackdropTransient = 3;
+    private static readonly TimeSpan FocusDuration = TimeSpan.FromMinutes(25);
     private bool _expanded;
     private bool _focusEnabled;
+    private DateTime _focusEndsAt;
     private readonly DispatcherTimer _idleTimer = new() { Interval = TimeSpan.FromSeconds(7) };
-    private readonly DispatcherTimer _focusTimer = new() { Interval = TimeSpan.FromMinutes(25) };
+    private readonly DispatcherTimer _focusTimer = new() { Interval = TimeSpan.FromSeconds(1) };
 
     [DllImport("dwmapi.dll", PreserveSig = true)]
     private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref int value, int valueSize);
@@ -22,14 +24,7 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         _idleTimer.Tick += (_, _) => Collapse();
-        _focusTimer.Tick += (_, _) =>
-        {
-            _focusTimer.Stop();
-            _focusEnabled = false;
-            FocusButton.Content = "◷   Фокус";
-            StatusText.Text = "Сессия фокуса завершена";
-            System.Media.SystemSounds.Exclamation.Play();
-        };
+        _focusTimer.Tick += (_, _) => UpdateFocusCountdown();
     }
 
     private void Window_SourceInitialized(object? sender, EventArgs e)
@@ -46,14 +41,19 @@ public partial class MainWindow : Window
 
     private void Window_Loaded(object sender, RoutedEventArgs e)
     {
-        var workArea = SystemParameters.WorkArea;
-        Left = workArea.Left + (workArea.Width - Width) / 2;
-        Top = workArea.Top + 10;
+        CenterOnWorkArea(Width);
+        Top = SystemParameters.WorkArea.Top + 10;
         Opacity = 0;
         BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(420))
         {
             EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
         });
+    }
+
+    private void CenterOnWorkArea(double width)
+    {
+        var area = SystemParameters.WorkArea;
+        Left = area.Left + (area.Width - width) / 2;
     }
 
     private void Window_MouseEnter(object sender, MouseEventArgs e) => _idleTimer.Stop();
@@ -75,20 +75,21 @@ public partial class MainWindow : Window
         _idleTimer.Stop();
         ExpandedContent.IsHitTestVisible = true;
         ExpandedRow.Height = new GridLength(58);
-        var workArea = SystemParameters.WorkArea;
         Width = 438;
-        Left = workArea.Left + (workArea.Width - Width) / 2;
+        CenterOnWorkArea(Width);
         Shell.CornerRadius = new CornerRadius(25);
         ExpandButton.Content = "⌃";
-        StatusText.Text = _focusEnabled ? "Режим фокуса активен" : "Панель управления";
-        BeginAnimation(HeightProperty, new DoubleAnimation(78, 148, TimeSpan.FromMilliseconds(240))
+        StatusText.Text = _focusEnabled ? GetFocusLabel() : "Панель управления";
+
+        BeginAnimation(HeightProperty, new DoubleAnimation(ActualHeight, 148, TimeSpan.FromMilliseconds(250))
         {
             EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut },
             FillBehavior = FillBehavior.HoldEnd
         });
         ExpandedContent.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(190))
         {
-            BeginTime = TimeSpan.FromMilliseconds(70)
+            BeginTime = TimeSpan.FromMilliseconds(65),
+            EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut }
         });
     }
 
@@ -97,38 +98,74 @@ public partial class MainWindow : Window
         _idleTimer.Stop();
         if (!_expanded) return;
         _expanded = false;
-        ExpandedContent.BeginAnimation(OpacityProperty, new DoubleAnimation(1, 0, TimeSpan.FromMilliseconds(110)));
+        ExpandedContent.BeginAnimation(OpacityProperty, new DoubleAnimation(ExpandedContent.Opacity, 0, TimeSpan.FromMilliseconds(110)));
         ExpandedContent.IsHitTestVisible = false;
-        ExpandedRow.Height = new GridLength(0);
+        ExpandRowAfterAnimation();
         Width = 392;
-        var workArea = SystemParameters.WorkArea;
-        Left = workArea.Left + (workArea.Width - Width) / 2;
+        CenterOnWorkArea(Width);
         Shell.CornerRadius = new CornerRadius(29);
         ExpandButton.Content = "⌄";
-        StatusText.Text = _focusEnabled ? "Режим фокуса активен" : "Тихий остров";
-        BeginAnimation(HeightProperty, new DoubleAnimation(148, 78, TimeSpan.FromMilliseconds(190))
+        StatusText.Text = _focusEnabled ? GetFocusLabel() : "Тихий остров";
+
+        var animation = new DoubleAnimation(ActualHeight, 78, TimeSpan.FromMilliseconds(200))
         {
-            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut },
+            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseInOut },
             FillBehavior = FillBehavior.Stop
-        });
-        Height = 78;
+        };
+        animation.Completed += (_, _) =>
+        {
+            ExpandedRow.Height = new GridLength(0);
+            Height = 78;
+            ExpandedContent.BeginAnimation(OpacityProperty, null);
+        };
+        BeginAnimation(HeightProperty, animation);
+    }
+
+    private void ExpandRowAfterAnimation()
+    {
+        // Keep the expanded row during the closing animation to avoid a visible jump.
     }
 
     private void Focus_Click(object sender, RoutedEventArgs e)
     {
-        _focusEnabled = !_focusEnabled;
         if (_focusEnabled)
         {
-            _focusTimer.Start();
-            FocusButton.Content = "Ⅱ   Стоп";
-            StatusText.Text = "Фокус · 25 минут";
-        }
-        else
-        {
+            _focusEnabled = false;
             _focusTimer.Stop();
             FocusButton.Content = "◷   Фокус";
             StatusText.Text = "Фокус остановлен";
+            return;
         }
+
+        _focusEnabled = true;
+        _focusEndsAt = DateTime.UtcNow + FocusDuration;
+        FocusButton.Content = "Ⅱ   Стоп";
+        _focusTimer.Start();
+        UpdateFocusCountdown();
+    }
+
+    private string GetFocusLabel()
+    {
+        var remaining = _focusEndsAt - DateTime.UtcNow;
+        if (remaining < TimeSpan.Zero) remaining = TimeSpan.Zero;
+        return $"Фокус · {remaining.Minutes:D2}:{remaining.Seconds:D2}";
+    }
+
+    private void UpdateFocusCountdown()
+    {
+        if (!_focusEnabled) return;
+        var remaining = _focusEndsAt - DateTime.UtcNow;
+        if (remaining <= TimeSpan.Zero)
+        {
+            _focusTimer.Stop();
+            _focusEnabled = false;
+            FocusButton.Content = "◷   Фокус";
+            StatusText.Text = "Сессия фокуса завершена";
+            System.Media.SystemSounds.Exclamation.Play();
+            return;
+        }
+
+        StatusText.Text = GetFocusLabel();
     }
 
     private void Music_Click(object sender, RoutedEventArgs e)
