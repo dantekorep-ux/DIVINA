@@ -12,10 +12,11 @@
         <TextBlock x:Name="VersionText" Text="Версия 0.1.0 · Проверка установки" Foreground="#A8A3A0" Margin="0,0,0,12"/>
         <WrapPanel>
           <Button Content="Запустить DIVINA" Padding="20,12" Background="#8F1D3A" BorderBrush="#B65A72" Click="Launch_Click"/>
+          <Button Content="Обновить / восстановить" Click="Repair_Click"/>
           <Button Content="Проверить файлы" Click="Verify_Click"/>
           <Button Content="Открыть папку" Click="Folder_Click"/>
         </WrapPanel>
-        <TextBlock x:Name="StatusText" Text="Готово к запуску" Foreground="#B8B1B6" Margin="4,20,0,0"/>
+        <TextBlock x:Name="StatusText" Text="Готово к запуску" Foreground="#B8B1B6" Margin="4,20,0,0" TextWrapping="Wrap"/>
       </StackPanel>
     </Border>
     <TextBlock Grid.Row="2" Text="DIVINA · Made for Windows" Foreground="#777178" HorizontalAlignment="Center"/>
