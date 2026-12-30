@@ -1,17 +1,23 @@
 # DIVINA
 
-DIVINA is a native Windows desktop companion inspired by Dynamic Island, built as two separate WPF applications.
+**A native Windows companion inspired by Dynamic Island.**
 
-## Projects
+DIVINA is split into two Windows desktop applications: the floating Island and a separate Hub for launching, verifying, and repairing the installation.
 
-- `src/DIVINA.Island`: compact floating island with an expandable control surface and a 25-minute focus session.
-- `src/DIVINA.Launcher`: launcher with launch, SHA-256 verification, repair, and installed-copy synchronization.
-- `installer/DIVINA.iss`: per-user Windows installer definition.
-- `.github/workflows/windows-ci.yml`: Windows build, publish, packaging, and installer pipeline.
+## Current implementation
 
-## Build locally
+- **DIVINA Island** — compact top-centred floating pill, expandable control surface, Windows 11 Desktop Acrylic backdrop where supported, subtle transitions, and a 25-minute focus timer.
+- **DIVINA Hub** — native WPF launcher with launch, package synchronization, SHA-256 verification, repair, and install-folder access.
+- **Installer** — per-user Inno Setup package, no administrator privileges required.
+- **CI** — Windows x64 build, self-contained publish, portable ZIP, and setup EXE.
 
-Requires the .NET 8 SDK on Windows:
+## Screenshots
+
+Screenshots will be added after the first successful Windows build and an actual desktop run. The repository does not use mockups as evidence of working software.
+
+## Build
+
+Requires .NET 8 SDK on Windows:
 
 ```powershell
 dotnet restore DIVINA.sln
@@ -20,10 +26,8 @@ dotnet publish src/DIVINA.Island/DIVINA.Island.csproj -c Release -r win-x64 --se
 dotnet publish src/DIVINA.Launcher/DIVINA.Launcher.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true
 ```
 
-The Windows CI workflow is the authoritative compile check. A release binary is considered verified only after the workflow succeeds and its artifacts are available.
+## Roadmap
 
-## Current scope
+The current code is an early prototype, not a finished commercial release. Planned work includes Windows media-session controls, notification integration, system metrics, calendar/weather widgets, display-aware positioning, settings, startup behavior, and a documented extension model.
 
-The current repository is an early foundation, not a finished commercial release. Media-session integration, real Windows notification integration, system metrics, weather, calendar, plugin APIs, and voice control are not implemented yet.
-
-DIVINA is intended to use documented Windows APIs. It does not patch Explorer or system DLLs.
+DIVINA uses documented Windows APIs and does not patch Explorer or system DLLs. Acrylic is requested through DWM on supported Windows 11 builds; unsupported systems retain the app's dark fallback surface.
